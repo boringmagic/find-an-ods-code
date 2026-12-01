@@ -1,85 +1,46 @@
 {% extends "layout.html" %}
 
 {# CONTENT: placeholder written by agent, needs content design review #}
-{% set pageName = "Choose the areas you want ODS codes for" %}
+{% set pageName = "What type of area do you want to use?" %}
 
 {% block content %}
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-two-thirds">
-      <h1 class="nhsuk-heading-l">{{ pageName }}</h1>
-
-      {# CONTENT: placeholder written by agent, needs content design review #}
-      <p>Choose a type of area, then select one or more areas on the map. We will find the ODS codes for GP surgeries in those areas.</p>
-
-      {# CONTENT: placeholder written by agent, needs content design review #}
-      <p><a href="/deprivation">Find GP surgeries by IMD decile instead</a></p>
-
-      <form method="get" action="/" novalidate data-module="app-area-type-form">
+      <form method="post" action="/area-type-answer" novalidate>
+        {# Types with boundaries are chosen on the map. IMD deciles are chosen from a list #}
         {% set areaTypeItems = [] %}
         {% for type in areaTypes %}
           {% set areaTypeItems = (areaTypeItems.push({ value: type.value, text: type.text }), areaTypeItems) %}
         {% endfor %}
+        {% set areaTypeItems = (areaTypeItems.push({ divider: "or" }), areaTypeItems) %}
+        {# CONTENT: placeholder written by agent, needs content design review #}
+        {% set areaTypeItems = (areaTypeItems.push({
+          value: "imd-decile",
+          text: "IMD decile",
+          hint: { text: "Index of Multiple Deprivation 2025, from decile 1 (most deprived) to decile 10 (least deprived)" }
+        }), areaTypeItems) %}
 
+        {# CONTENT: placeholder written by agent, needs content design review #}
         {{ radios({
           name: "areaType",
           fieldset: {
             legend: {
-              text: "What type of area do you want to choose?",
-              size: "m"
+              text: pageName,
+              isPageHeading: true,
+              size: "l"
             }
+          },
+          hint: {
+            text: "We will find the ODS codes for GP surgeries in the areas you choose."
           },
           items: areaTypeItems,
           value: data.areaType
         }) }}
 
         {{ button({
-          text: "Show areas",
-          classes: "nhsuk-button--secondary"
+          text: "Continue"
         }) }}
       </form>
     </div>
   </div>
-
-  <div class="nhsuk-grid-row">
-    <div class="nhsuk-grid-column-two-thirds">
-      {# CONTENT: placeholder written by agent, needs content design review #}
-      <p class="nhsuk-body-s nhsuk-u-margin-bottom-2" id="map-hint">Use the + and − buttons to zoom. Select an area to choose it. Select it again to remove it.</p>
-
-      {# The areas chosen before, so the map can show them again when people come back #}
-      <div id="map" class="app-map" role="region" aria-label="Map" aria-describedby="map-hint"
-        data-chosen-area-type="{{ data.chosenAreaType }}"
-        data-chosen-areas="{{ data.chosenAreas | dump }}"></div>
-
-      <p class="nhsuk-body nhsuk-u-margin-top-3" role="status" id="map-status">Choose a type of area to see areas on the map.</p>
-
-      {{ details({
-        summaryText: "Choose areas from a list instead",
-        html: '<div id="area-list"><p>There are no areas to show yet.</p></div>'
-      }) }}
-    </div>
-
-    <div class="nhsuk-grid-column-one-third">
-      <section aria-labelledby="chosen-areas-heading">
-        <h2 class="nhsuk-heading-m" id="chosen-areas-heading">Areas you have chosen</h2>
-        <div id="chosen-areas">
-          <p>You have not chosen any areas yet.</p>
-        </div>
-
-        {# The map (app/javascripts/area-map.js) fills in the hidden fields #}
-        <form method="post" action="/areas-answer" novalidate id="find-surgeries-form">
-          <input type="hidden" name="areaType" value="">
-          <input type="hidden" name="chosenAreaType" value="">
-          <div id="chosen-area-fields"></div>
-
-          {{ button({
-            text: "Find GP surgeries"
-          }) }}
-        </form>
-      </section>
-    </div>
-  </div>
-{% endblock %}
-
-{% block pageScripts %}
-  <script type="module" src="/javascripts/area-map.js"></script>
 {% endblock %}

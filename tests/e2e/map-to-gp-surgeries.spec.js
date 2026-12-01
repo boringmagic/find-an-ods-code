@@ -37,8 +37,17 @@ const chosenAreas = page => page.getByRole('region', { name: 'Areas you have cho
 const surgeries = page => page.locator('[data-test="surgery"]')
 const findButton = page => page.getByRole('button', { name: 'Find GP surgeries' })
 
+// Answer the area type question, then go to the map
+async function openMap (page, typeName, view = '') {
+  await page.goto('/')
+  await page.getByRole('radio', { name: typeName, exact: true }).check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page).toHaveURL('/map')
+  if (view) await page.goto(`/map?${view}`)
+}
+
 async function chooseWards (page, ...names) {
-  await page.goto('/?areaType=ward&lat=53.445&lng=-2.21&zoom=13')
+  await openMap(page, 'Ward', 'lat=53.445&lng=-2.21&zoom=13')
   for (const name of names) await selectOnMap(page, name)
 }
 
@@ -48,7 +57,7 @@ test.describe('Moving from the map to the GP surgeries in the areas chosen', () 
   })
 
   test('people who choose a region on the map see the GP surgeries in it', async ({ page }) => {
-    await page.goto('/?areaType=region')
+    await openMap(page, 'Region')
     await selectOnMap(page, 'East Midlands')
     await findButton(page).click()
 
@@ -111,7 +120,8 @@ test.describe('Moving from the map to the GP surgeries in the areas chosen', () 
     await findButton(page).click()
     await page.getByRole('link', { name: 'Back' }).click()
 
-    await expect(page.getByRole('radio', { name: 'Ward', exact: true })).toBeChecked()
+    await expect(page).toHaveURL(/^[^?]*\/map(\?.*)?$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the wards you want ODS codes for')
     await expect(chosenAreas(page).getByRole('term').filter({ hasText: 'Rusholme' })).toBeVisible()
     await expect(chosenAreas(page).getByRole('term').filter({ hasText: 'Withington' })).toBeVisible()
     await expect(mapShape(page, 'Rusholme')).toHaveAttribute('data-selected', 'true')
@@ -130,13 +140,13 @@ test.describe('Moving from the map to the GP surgeries in the areas chosen', () 
   })
 
   test('people who have not chosen any areas stay on the map', async ({ page }) => {
-    await page.goto('/?areaType=region')
+    await openMap(page, 'Region')
     await findButton(page).click()
-    await expect(page).toHaveURL(/^[^?]*\/(\?.*)?$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the areas you want ODS codes for')
+    await expect(page).toHaveURL(/^[^?]*\/map(\?.*)?$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the regions you want ODS codes for')
   })
 
-  test('people who go straight to the results without choosing are sent to the map', async ({ page }) => {
+  test('people who go straight to the results without choosing are sent to the area type question', async ({ page }) => {
     await page.goto('/gp-surgeries-in-areas')
     await expect(page).toHaveURL('/')
   })
@@ -158,7 +168,7 @@ test.describe('Moving from the map to the GP surgeries in the areas chosen', () 
   })
 
   test('results for big areas are split into pages', async ({ page }) => {
-    await page.goto('/?areaType=region')
+    await openMap(page, 'Region')
     await selectOnMap(page, 'East Midlands')
     await findButton(page).click()
     await page.getByRole('link', { name: /Next/ }).click()

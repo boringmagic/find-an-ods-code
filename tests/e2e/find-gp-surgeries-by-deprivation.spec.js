@@ -23,12 +23,6 @@ test.describe('Finding GP surgeries by IMD decile', () => {
     await useFakeAreaData(page) // no map tiles
   })
 
-  test('people can get to the IMD decile question from the home page', async ({ page }) => {
-    await page.goto('/')
-    await page.getByRole('link', { name: 'Find GP surgeries by IMD decile instead' }).click()
-    await expect(page).toHaveURL('/deprivation')
-  })
-
   test('people are asked which IMD deciles to show GP surgeries in', async ({ page }) => {
     await page.goto('/deprivation')
 

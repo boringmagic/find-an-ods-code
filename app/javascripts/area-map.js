@@ -1,4 +1,5 @@
-// The map on the home page: shows areas of the chosen type and lets people select them.
+// The map page (/map): shows areas of the type people chose on the first page, and lets
+// people select them.
 // Areas come from our own /api/areas route (see app/routes.js), which reads them from app/data/areas/.
 
 import L from 'leaflet'
@@ -11,7 +12,6 @@ const AREA_STYLE = { color: '#005eb8', weight: 1, fillColor: '#005eb8', fillOpac
 const CHOSEN_STYLE = { color: '#003087', weight: 3, fillColor: '#005eb8', fillOpacity: 0.45 }
 
 const mapElement = document.getElementById('map')
-const form = document.querySelector('[data-module="app-area-type-form"]')
 const status = document.getElementById('map-status')
 const areaList = document.getElementById('area-list')
 const chosenAreas = document.getElementById('chosen-areas')
@@ -64,8 +64,9 @@ new ResizeObserver(() => {
   }
 }).observe(mapElement)
 
-function checkedAreaType () {
-  return getAreaType(form.querySelector('input[name="areaType"]:checked')?.value)
+// The type people chose on the first page (app/views/index.html)
+function chosenAreaType () {
+  return getAreaType(mapElement.dataset.areaType)
 }
 
 function setStatus (text) {
@@ -239,17 +240,6 @@ function showAreaType (type) {
   loadAreas()
 }
 
-form.addEventListener('submit', event => {
-  event.preventDefault()
-  const type = checkedAreaType()
-  if (type) {
-    showAreaType(type)
-  } else {
-    // CONTENT: placeholder written by agent, needs content design review
-    setStatus('Choose a type of area to see areas on the map.')
-  }
-})
-
 areaList.addEventListener('change', event => {
   if (event.target.matches('.nhsuk-checkboxes__input')) toggleArea(Number(event.target.value))
 })
@@ -294,8 +284,8 @@ async function restoreChosenAreas (type) {
   }
 }
 
-// Show the type of area people chose before, if there is one
-const startingType = checkedAreaType()
+// Show the type of area people chose, and any areas they chose before
+const startingType = chosenAreaType()
 if (startingType) {
   showAreaType(startingType)
   restoreChosenAreas(startingType)

@@ -7,20 +7,23 @@ A prototype that helps people find the ODS codes of open GP surgeries in the are
 
 ## What it does
 
-People choose a type of area, select areas of that type, and get a list of the GP surgeries in them, with their ODS (Organisation Data Service) codes.
+People first choose the type of area they want to use (`/`):
 
-There are 3 ways in:
+- region
+- local authority district
+- ward
+- parish
+- built-up area
+- or IMD decile
 
-1. **Choose areas on a map** (`/`). People pick a type of area, then select one or more areas on a map, or from a list instead of the map. The area types are:
-   - region
-   - local authority district
-   - ward
-   - parish
-   - built-up area
+Then they choose the areas:
 
-   Smaller areas (wards, parishes and built-up areas) appear when people zoom in.
-2. **Choose regions from a list** (`/regions`). People tick 1 or more of the 9 English regions.
-3. **Choose IMD deciles** (`/deprivation`, linked from the map page). People tick 1 or more Index of Multiple Deprivation (IMD) 2025 deciles, from 1 (most deprived) to 10 (least deprived). For example, ticking deciles 2 to 7 finds every surgery in England in those deciles. The results map shows the surgeries but no area shapes.
+- **Types with boundaries go to a map** (`/map`). People select 1 or more areas on the map, or from a list instead of the map. Smaller areas (wards, parishes and built-up areas) appear when people zoom in. The back link returns to the type question, which keeps their answer.
+- **IMD decile goes to a list of deciles** (`/deprivation`). People tick 1 or more Index of Multiple Deprivation (IMD) 2025 deciles, from 1 (most deprived) to 10 (least deprived). For example, ticking deciles 2 to 7 finds every surgery in England in those deciles. The results map shows the surgeries but no area shapes.
+
+There is also an older page for choosing regions from a list (`/regions`). No other page links to it.
+
+They then get a list of the GP surgeries in those areas, with their ODS (Organisation Data Service) codes.
 
 The results page shows:
 
@@ -156,7 +159,7 @@ Automated checks find only some accessibility problems. Also check pages with a 
 
 | Path | What it is |
 |---|---|
-| `app/views/` | page templates (Nunjucks). `index.html` is the map, `regions.html` the list of regions, `deprivation.html` the list of IMD deciles, and `gp-surgeries.html` the results |
+| `app/views/` | page templates (Nunjucks). `index.html` asks for the type of area, `map.html` is the map, `deprivation.html` the list of IMD deciles, `regions.html` the list of regions, and `gp-surgeries.html` the results |
 | `app/routes.js` | routes and branching. These are kept thin |
 | `app/lib/` | logic that is unit tested: area types, the area store, matching, filtering, pagination and the data build |
 | `app/javascripts/area-map.js` | the map for choosing areas |
