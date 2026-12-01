@@ -13,21 +13,89 @@ async function openAreaList (page) {
   await page.getByText('Choose areas from a list instead').click()
 }
 
-async function showAreas (page, typeName) {
+const AREA_TYPE_QUESTION = 'What type of area do you want to use?'
+
+async function chooseAreaType (page, typeName) {
+  await page.goto('/')
   await page.getByRole('radio', { name: typeName, exact: true }).check()
-  await page.getByRole('button', { name: 'Show areas' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
 }
 
-test.describe('Choosing areas on a map', () => {
-  test('people are asked what type of area they want to choose', async ({ page }) => {
+// Choose a type of area on the first page, then go to the map
+async function showAreas (page, typeName) {
+  await chooseAreaType(page, typeName)
+  await expect(page).toHaveURL('/map')
+}
+
+test.describe('Choosing a type of area', () => {
+  test.beforeEach(async ({ page }) => {
     await useFakeAreaData(page)
+  })
+
+  test('the first thing people are asked is what type of area they want to use', async ({ page }) => {
     await page.goto('/')
 
-    const question = page.getByRole('group', { name: 'What type of area do you want to choose?' })
-    for (const name of ['Region', 'Local authority district', 'Ward', 'Parish', 'Built-up area']) {
+    const question = page.getByRole('group', { name: AREA_TYPE_QUESTION })
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(AREA_TYPE_QUESTION)
+    for (const name of ['Region', 'Local authority district', 'Ward', 'Parish', 'Built-up area', 'IMD decile']) {
       await expect(question.getByRole('radio', { name, exact: true })).toBeVisible()
     }
-    await expect(page.getByRole('region', { name: 'Map' })).toBeVisible()
+    await expect(question.getByRole('radio')).toHaveCount(6)
+    await expect(page.getByRole('region', { name: 'Map' })).toHaveCount(0)
+
+    await expectAccessible(page)
+    await expectGoodStructure(page)
+  })
+
+  for (const name of ['Region', 'Local authority district', 'Ward', 'Parish', 'Built-up area']) {
+    test(`people who choose ${name.toLowerCase()} go to the map`, async ({ page }) => {
+      await chooseAreaType(page, name)
+      await expect(page).toHaveURL('/map')
+      await expect(page.getByRole('region', { name: 'Map' })).toBeVisible()
+    })
+  }
+
+  test('people who choose IMD decile go to the list of IMD deciles', async ({ page }) => {
+    await chooseAreaType(page, 'IMD decile')
+    await expect(page).toHaveURL('/deprivation')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which IMD deciles do you want to see GP surgeries in?')
+  })
+
+  test('people who do not choose a type of area stay on the question', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page).toHaveURL('/')
+  })
+
+  test('people who go straight to the map without choosing a type are sent to the question', async ({ page }) => {
+    await page.goto('/map')
+    await expect(page).toHaveURL('/')
+  })
+
+  test('the type people chose is still selected when they go back from the map', async ({ page }) => {
+    await showAreas(page, 'Parish')
+    await page.getByRole('link', { name: 'Back' }).click()
+
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('radio', { name: 'Parish', exact: true })).toBeChecked()
+  })
+
+  test('the type people chose is still selected when they go back from the IMD deciles', async ({ page }) => {
+    await chooseAreaType(page, 'IMD decile')
+    await page.getByRole('link', { name: 'Back' }).click()
+
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('radio', { name: 'IMD decile', exact: true })).toBeChecked()
+  })
+})
+
+test.describe('Choosing areas on a map', () => {
+  test('the map page says what type of area people are choosing', async ({ page }) => {
+    await useFakeAreaData(page)
+    await showAreas(page, 'Ward')
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the wards you want ODS codes for')
+    await expect(page.getByRole('radio')).toHaveCount(0)
     await expect(chosenAreas(page)).toContainText('You have not chosen any areas yet.')
 
     await expectAccessible(page)
@@ -36,7 +104,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('choosing region shows the regions on the map and in a list', async ({ page }) => {
     const requests = await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Region')
     await openAreaList(page)
 
@@ -52,7 +119,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('selecting an area on the map adds it to the areas chosen', async ({ page }) => {
     await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Region')
     await openAreaList(page)
 
@@ -67,7 +133,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('selecting a chosen area on the map again removes it', async ({ page }) => {
     await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Region')
 
     await selectOnMap(page, 'North West')
@@ -79,7 +144,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('people who cannot use the map can choose areas from the list', async ({ page }) => {
     await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Region')
     await openAreaList(page)
 
@@ -91,7 +155,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('people can remove an area they have chosen', async ({ page }) => {
     await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Region')
     await openAreaList(page)
     await areasOnMap(page).getByRole('checkbox', { name: 'North West' }).check()
@@ -106,7 +169,6 @@ test.describe('Choosing areas on a map', () => {
 
   test('people are told to zoom in before wards are shown', async ({ page }) => {
     const requests = await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Ward')
 
     await expect(page.getByRole('status')).toContainText('Zoom in to see wards')
@@ -117,9 +179,9 @@ test.describe('Choosing areas on a map', () => {
 
   test('wards in the map view are shown when people are zoomed in', async ({ page }) => {
     const requests = await useFakeAreaData(page)
-    await page.goto('/?areaType=ward&lat=53.446&lng=-2.22&zoom=13')
+    await showAreas(page, 'Ward')
+    await page.goto('/map?lat=53.446&lng=-2.22&zoom=13')
 
-    await expect(page.getByRole('radio', { name: 'Ward', exact: true })).toBeChecked()
     await expect(mapShape(page, 'Fallowfield')).toBeVisible()
     await expect(page.getByRole('status')).toContainText(/Showing \d+ wards/)
 
@@ -132,29 +194,16 @@ test.describe('Choosing areas on a map', () => {
     await expectAccessible(page)
   })
 
-  test('choosing a different type of area clears the areas chosen', async ({ page }) => {
+  test('the type of area is kept when people reload the map', async ({ page }) => {
     await useFakeAreaData(page)
-    await page.goto('/?areaType=region')
-    await openAreaList(page)
-    await areasOnMap(page).getByRole('checkbox', { name: 'North West' }).check()
-
-    await showAreas(page, 'Ward')
-
-    await expect(chosenAreas(page)).toContainText('You have not chosen any areas yet.')
-  })
-
-  test('the type of area is kept when people reload the page', async ({ page }) => {
-    await useFakeAreaData(page)
-    await page.goto('/')
     await showAreas(page, 'Parish')
     await page.reload()
 
-    await expect(page.getByRole('radio', { name: 'Parish', exact: true })).toBeChecked()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose the parishes you want ODS codes for')
   })
 
   test('people are told when the areas cannot be loaded', async ({ page }) => {
     await useFakeAreaData(page, { fail: true })
-    await page.goto('/')
     await showAreas(page, 'Region')
 
     await expect(page.getByRole('status')).toContainText('Sorry, there is a problem loading the regions. Try again later.')

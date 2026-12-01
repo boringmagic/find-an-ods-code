@@ -71,9 +71,19 @@ export function chosenAreaEntities (data) {
   return [...new Set(entities)]
 }
 
+// The first question: which type of area people want to use.
+// Types with boundaries are chosen on the map. IMD deciles are chosen from a list
+export const IMD_DECILE_AREA_TYPE = 'imd-decile'
+
+export function nextPageAfterAreaType (data) {
+  if (data.areaType === IMD_DECILE_AREA_TYPE) return '/deprivation'
+  return getAreaType(data.areaType) ? '/map' : '/'
+}
+
+// The map sends people back to the area type question if it does not know the type
 export function nextPageAfterChoosingAreas (data) {
   const hasType = Boolean(getAreaType(data.chosenAreaType))
-  return hasType && chosenAreaEntities(data).length ? '/gp-surgeries-in-areas' : '/'
+  return hasType && chosenAreaEntities(data).length ? '/gp-surgeries-in-areas' : '/map'
 }
 
 // Regions are matched by code, because the region code comes from the same postcode lookup.

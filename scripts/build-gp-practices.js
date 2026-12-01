@@ -7,7 +7,8 @@
 //   (not committed, get them with `npm run areas:download`)
 //
 // Writes:
-// - app/data/gp-practices.json: open GP practices, with their region and the areas they are in
+// - app/data/gp-practices.json: open GP practices, with their region, the areas they are in
+//   and the IMD 2025 decile of their postcode's LSOA (from the NSPL)
 // - app/data/regions.json: the 9 English regions with a count of practices
 // - app/data/gp-practices-unmatched.json: practices we could not give a region
 // - app/data/areas/<type>.geojson.gz: simplified area shapes for the maps
@@ -124,3 +125,6 @@ for (const [reason, count] of Object.entries(Object.groupBy(unmatched, practice 
   console.log(`Unmatched – ${reason}: ${count.length}`)
 }
 console.table(areaSummary)
+console.log('Practices in each IMD 2025 decile (1 = most deprived):')
+console.table(Object.fromEntries([...Array(10).keys()].map(i => [i + 1, matched.filter(practice => practice.imdDecile === i + 1).length])))
+console.log(`Practices with no IMD decile: ${matched.filter(practice => practice.imdDecile === null).length}`)

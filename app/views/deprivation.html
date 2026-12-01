@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+
+{# CONTENT: placeholder written by agent, needs content design review #}
+{% set pageName = "Which IMD deciles do you want to see GP surgeries in?" %}
+
+{% block beforeContent %}
+  {{ backLink({
+    href: "/",
+    text: "Back"
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+      <form method="post" action="/deprivation-answer" novalidate>
+        {% set decileItems = [] %}
+        {% for decile in imdDeciles %}
+          {% set decileText = "Decile " + decile %}
+          {% if decile == 1 %}{% set decileText = decileText + " (most deprived)" %}{% endif %}
+          {% if decile == 10 %}{% set decileText = decileText + " (least deprived)" %}{% endif %}
+          {% set decileItems = (decileItems.push({ value: decile | string, text: decileText }), decileItems) %}
+        {% endfor %}
+
+        {# CONTENT: placeholder written by agent, needs content design review #}
+        {% set hintHtml %}
+          <p class="nhsuk-u-margin-bottom-2">The Index of Multiple Deprivation (IMD) 2025 puts every small area in England into 1 of 10 groups, called deciles. Decile 1 is the most deprived 10% of areas.</p>
+          <p class="nhsuk-u-margin-bottom-2">We use the area each GP surgery's postcode is in, not where its patients live.</p>
+          <p class="nhsuk-u-margin-bottom-0">Select all that apply.</p>
+        {% endset %}
+
+        {{ checkboxes({
+          name: "imdDeciles",
+          fieldset: {
+            legend: {
+              text: pageName,
+              isPageHeading: true,
+              size: "l"
+            }
+          },
+          hint: {
+            html: hintHtml
+          },
+          items: decileItems,
+          values: data.imdDeciles
+        }) }}
+
+        {{ button({
+          text: "Continue"
+        }) }}
+      </form>
+    </div>
+  </div>
+{% endblock %}

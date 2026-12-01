@@ -10,6 +10,7 @@ import {
   joinNames,
   chosenAreaEntities,
   nextPageAfterChoosingAreas,
+  nextPageAfterAreaType,
   practicesInAreas,
   surgeriesMapData,
   odsCodesText
@@ -150,8 +151,26 @@ describe('the areas people chose on the map', () => {
   })
 
   test('people who chose no areas, or no known type of area, go back to the map', () => {
-    assert.equal(nextPageAfterChoosingAreas({ chosenAreaType: 'ward' }), '/')
-    assert.equal(nextPageAfterChoosingAreas({ chosenAreaType: 'country', chosenAreas: ['1'] }), '/')
+    // the map sends people to the area type question if it does not know the type
+    assert.equal(nextPageAfterChoosingAreas({ chosenAreaType: 'ward' }), '/map')
+    assert.equal(nextPageAfterChoosingAreas({ chosenAreaType: 'country', chosenAreas: ['1'] }), '/map')
+  })
+})
+
+describe('where people go after choosing a type of area', () => {
+  test('people who choose a type of area with boundaries go to the map', () => {
+    for (const areaType of ['region', 'local-authority-district', 'ward', 'parish', 'built-up-area']) {
+      assert.equal(nextPageAfterAreaType({ areaType }), '/map')
+    }
+  })
+
+  test('people who choose IMD decile go to the list of deciles', () => {
+    assert.equal(nextPageAfterAreaType({ areaType: 'imd-decile' }), '/deprivation')
+  })
+
+  test('people who did not choose, or chose something unknown, go back to the question', () => {
+    assert.equal(nextPageAfterAreaType({}), '/')
+    assert.equal(nextPageAfterAreaType({ areaType: 'country' }), '/')
   })
 })
 

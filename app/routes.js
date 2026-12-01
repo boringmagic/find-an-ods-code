@@ -16,10 +16,18 @@ import {
   joinNames,
   chosenAreaEntities,
   nextPageAfterChoosingAreas,
+  nextPageAfterAreaType,
   practicesInAreas,
   surgeriesMapData,
   odsCodesText
 } from './lib/find-gp-surgeries.js'
+import {
+  IMD_DECILES,
+  selectedImdDeciles,
+  nextPageAfterImdDeciles,
+  filterPracticesByImdDeciles,
+  describeImdDeciles
+} from './lib/deprivation.js'
 
 // Built by `npm run data:build` (scripts/build-gp-practices.js)
 const readData = name => JSON.parse(readFileSync(new URL(`./data/${name}`, import.meta.url), 'utf8'))
@@ -41,6 +49,7 @@ router.use('/leaflet', express.static(fileURLToPath(new URL('../node_modules/lea
 router.use((req, res, next) => {
   res.locals.areaTypes = AREA_TYPES
   res.locals.regions = regions
+  res.locals.imdDeciles = IMD_DECILES
   next()
 })
 
@@ -78,7 +87,8 @@ router.get('/api/areas', async (req, res) => {
 })
 
 // Show 1 page of GP surgeries, for both ways of choosing areas
-function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLabel, areaTextFor, basePath, backHref }) {
+// showsAreas: false when there are no area shapes to shade on the map (IMD deciles)
+function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLabel, areaTextFor, basePath, backHref, showsAreas = true }) {
   const results = paginate(found, pageParam)
   const hrefFor = page => `${basePath}?page=${page}`
 
@@ -88,6 +98,7 @@ function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLab
     areaCount,
     areaLabel,
     backHref,
+    showsAreas,
     total: found.length,
     odsCodes: odsCodesText(found),
     results: { ...results, items: results.items.map(practice => ({ ...practice, areaText: areaTextFor(practice) })) },
@@ -134,7 +145,19 @@ router.get('/gp-surgeries/map-data', async (req, res) => {
   res.json(surgeriesMapData(found, areaFeatures))
 })
 
-// Find GP surgeries in the areas chosen on the map (app/views/index.html)
+// The first question: which type of area people want to use (app/views/index.html)
+router.post('/area-type-answer', (req, res) => {
+  res.redirect(nextPageAfterAreaType(req.session.data))
+})
+
+// The map, for types of area with boundaries (app/views/map.html)
+router.get('/map', (req, res) => {
+  const areaType = getAreaType(req.session.data.areaType)
+  if (!areaType) return res.redirect('/')
+  res.render('map', { areaType })
+})
+
+// Find GP surgeries in the areas chosen on the map
 router.post('/areas-answer', (req, res) => {
   res.redirect(nextPageAfterChoosingAreas(req.session.data))
 })
@@ -148,7 +171,8 @@ async function chosenAreasAndSurgeries (data) {
 }
 
 router.get('/gp-surgeries-in-areas', async (req, res) => {
-  if (nextPageAfterChoosingAreas(req.session.data) === '/') return res.redirect('/')
+  const nextPage = nextPageAfterChoosingAreas(req.session.data)
+  if (nextPage !== '/gp-surgeries-in-areas') return res.redirect(nextPage)
 
   let chosen
   try {
@@ -167,12 +191,12 @@ router.get('/gp-surgeries-in-areas', async (req, res) => {
     areaLabel: areaType.text,
     areaTextFor: practice => joinNames(practice.areaNames),
     basePath: '/gp-surgeries-in-areas',
-    backHref: '/'
+    backHref: '/map'
   })
 })
 
 router.get('/gp-surgeries-in-areas/map-data', async (req, res) => {
-  if (nextPageAfterChoosingAreas(req.session.data) === '/') return res.json(surgeriesMapData([], []))
+  if (nextPageAfterChoosingAreas(req.session.data) !== '/gp-surgeries-in-areas') return res.json(surgeriesMapData([], []))
   try {
     const { areaType, entities, found } = await chosenAreasAndSurgeries(req.session.data)
     // Simpler shapes for drawing; the full shapes were used to find the surgeries
@@ -182,6 +206,34 @@ router.get('/gp-surgeries-in-areas/map-data', async (req, res) => {
     console.error(error)
     res.status(500).json({ error: 'Could not load the areas' })
   }
+})
+
+// Find GP surgeries by IMD decile. Each surgery's decile is worked out by the data build
+router.post('/deprivation-answer', (req, res) => {
+  res.redirect(nextPageAfterImdDeciles(req.session.data))
+})
+
+router.get('/gp-surgeries-by-deprivation', (req, res) => {
+  const deciles = selectedImdDeciles(req.session.data)
+  if (!deciles.length) return res.redirect('/deprivation')
+
+  renderSurgeries(res, {
+    found: filterPracticesByImdDeciles(gpPractices, deciles),
+    pageParam: req.query.page,
+    areaNames: describeImdDeciles(deciles),
+    areaCount: deciles.length,
+    areaLabel: 'IMD decile',
+    areaTextFor: practice => String(practice.imdDecile),
+    basePath: '/gp-surgeries-by-deprivation',
+    backHref: '/deprivation',
+    showsAreas: false
+  })
+})
+
+// Deciles have no shapes to draw, so the map only shows the surgeries
+router.get('/gp-surgeries-by-deprivation/map-data', (req, res) => {
+  const found = filterPracticesByImdDeciles(gpPractices, selectedImdDeciles(req.session.data))
+  res.json(surgeriesMapData(found, []))
 })
 
 export default router
