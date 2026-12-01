@@ -9,7 +9,7 @@ A prototype that helps people find the ODS codes of open GP surgeries in the are
 
 People choose a type of area, select areas of that type, and get a list of the GP surgeries in them, with their ODS (Organisation Data Service) codes.
 
-There are 2 ways in:
+There are 3 ways in:
 
 1. **Choose areas on a map** (`/`). People pick a type of area, then select one or more areas on a map, or from a list instead of the map. The area types are:
    - region
@@ -20,12 +20,13 @@ There are 2 ways in:
 
    Smaller areas (wards, parishes and built-up areas) appear when people zoom in.
 2. **Choose regions from a list** (`/regions`). People tick 1 or more of the 9 English regions.
+3. **Choose IMD deciles** (`/deprivation`, linked from the map page). People tick 1 or more Index of Multiple Deprivation (IMD) 2025 deciles, from 1 (most deprived) to 10 (least deprived). For example, ticking deciles 2 to 7 finds every surgery in England in those deciles. The results map shows the surgeries but no area shapes.
 
 The results page shows:
 
 - how many GP surgeries were found
 - a box with every ODS code, 1 on each line, ready to copy
-- a map with the chosen areas shaded and each surgery as a dot, so people can check they chose the right places
+- a map with the chosen areas shaded (not for IMD deciles) and each surgery as a dot, so people can check they chose the right places
 - a list of the surgeries, 25 on each page, with their address and phone number
 
 ### Which surgeries are included
@@ -40,6 +41,11 @@ Surgeries are placed using the location of their postcode, from the ONS National
 
 - **Regions** are matched using the region code the NSPL gives the postcode.
 - **Other areas** are matched by checking which area's boundary the postcode's location falls inside, using the full-detail boundaries. The data build works this out once and stores it with each surgery.
+- **IMD deciles** come from the NSPL too. It gives each postcode its 2021 LSOA (lower layer super output area) and that LSOA's IMD 2025 rank, from 1 (most deprived) to 33,755. The build turns the rank into a decile: decile 1 is ranks 1 to 3,375, decile 2 starts at 3,376, and so on. LSOAs are the smallest areas the IMD is published for.
+
+The IMD decile is about where the surgery is, not about the people registered with it. A surgery in a less deprived LSOA can serve patients from more deprived areas nearby. If the research needs the deprivation of a practice's patients, OHID's [Fingertips National General Practice Profiles](https://fingertips.phe.org.uk/profile/general-practice) publish a deprivation score for each practice based on where its patients live.
+
+Our deciles are worked out from the rank. They should match MHCLG's published deciles, but a surgery right on the edge of a decile could be 1 decile out. To check, compare with "File 1" of the [English Indices of Deprivation 2025](https://www.gov.uk/government/collections/english-indices-of-deprivation).
 
 We do not use the NSPL's ward and district codes, because they can come from a different year than the boundaries on planning.data.gov.uk. The NSPL also has no parish codes.
 
@@ -112,12 +118,12 @@ The build does not call any websites. It writes:
 
 | File | What it has |
 |---|---|
-| `app/data/gp-practices.json` | open GP practices with their address, phone number, ICB code, region, postcode location and the areas they are in |
+| `app/data/gp-practices.json` | open GP practices with their address, phone number, ICB code, region, postcode location, the areas they are in, and their postcode's LSOA and IMD 2025 decile |
 | `app/data/regions.json` | the 9 English regions, in ONS order, with a count of practices |
 | `app/data/gp-practices-unmatched.json` | practices that could not be given an English region, with the reason |
 | `app/data/areas/<type>.geojson.gz` | simplified area boundaries for the maps |
 
-It prints a summary: practices read, kept, matched and unmatched, the count per region, and how many practices are not in any area of each type. Many practices are not in a parish. This is expected, because large towns and cities such as most of London are not parished.
+It prints a summary: practices read, kept, matched and unmatched, the count per region and per IMD decile, and how many practices are not in any area of each type. Many practices are not in a parish. This is expected, because large towns and cities such as most of London are not parished.
 
 If the prototype is running while you rebuild, restart it afterwards with `npm start`.
 
@@ -150,7 +156,7 @@ Automated checks find only some accessibility problems. Also check pages with a 
 
 | Path | What it is |
 |---|---|
-| `app/views/` | page templates (Nunjucks). `index.html` is the map, `regions.html` the list of regions, and `gp-surgeries.html` the results |
+| `app/views/` | page templates (Nunjucks). `index.html` is the map, `regions.html` the list of regions, `deprivation.html` the list of IMD deciles, and `gp-surgeries.html` the results |
 | `app/routes.js` | routes and branching. These are kept thin |
 | `app/lib/` | logic that is unit tested: area types, the area store, matching, filtering, pagination and the data build |
 | `app/javascripts/area-map.js` | the map for choosing areas |
@@ -185,6 +191,7 @@ The prototype uses, and this repository includes data derived from, the followin
 |---|---|---|---|
 | ODS GP practices report (`epraccur`), from NHS England. NHS Prescription Services supplies the GP practice data | the GP surgeries, their ODS codes, addresses and phone numbers | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), under the [NHS England Digital terms and conditions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions) (section 8) | Contains information from NHS England, licenced under the current version of the Open Government Licence |
 | ONS National Statistics Postcode Lookup (NSPL) | the location and region of each surgery's postcode | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). See the [ONS geography licences page](https://www.ons.gov.uk/methodology/geography/licences) | Source: Office for National Statistics licensed under the Open Government Licence v.3.0<br>Contains OS data © Crown copyright and database right 2026<br>Contains Royal Mail data © Royal Mail copyright and database right 2026 |
+| English Indices of Deprivation 2025 (IMD ranks), from the Ministry of Housing, Communities and Local Government, included in the NSPL | the IMD decile of each surgery's postcode | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | Contains public sector information from the Ministry of Housing, Communities and Local Government, licensed under the Open Government Licence v3.0 |
 | Region, local authority district, ward, parish and built-up area boundaries, from [planning.data.gov.uk](https://www.planning.data.gov.uk/) (Ministry of Housing, Communities and Local Government) | the shapes on the maps, region names, and which areas each surgery is in | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | Source: Office for National Statistics licensed under the Open Government Licence v.3.0<br>Contains OS data © Crown copyright and database right 2026 |
 | [OpenStreetMap](https://www.openstreetmap.org/) map tiles, loaded while the prototype runs and not stored in this repository | the map background | Data: [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Use of the tile server: [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | © OpenStreetMap contributors, linking to https://www.openstreetmap.org/copyright. The maps show this in the bottom-right corner |
 

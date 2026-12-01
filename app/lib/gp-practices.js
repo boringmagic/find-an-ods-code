@@ -9,6 +9,7 @@
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { findAreaContaining } from './area-store.js'
+import { imdDecileFromRank } from './deprivation.js'
 
 const GP_PRACTICE_ROLE = 'RO76'
 const ENGLISH_REGION = /^E12\d{6}$/
@@ -96,7 +97,9 @@ const NSPL_COLUMNS = {
   postcode: /^pcds$/,
   region: /^rgn\d{2}cd$/,
   latitude: /^lat$/,
-  longitude: /^long$/
+  longitude: /^long$/,
+  lsoa: /^lsoa\d{2}cd$/,
+  imdRank: /^imd\d{2}ind$/
 }
 const REQUIRED_NSPL_COLUMNS = ['postcode', 'region']
 
@@ -112,7 +115,7 @@ export function findNsplColumns (header) {
   return columns
 }
 
-const toCoordinate = text => (text.trim() === '' || Number.isNaN(Number(text)) ? null : Number(text))
+const toNumber = text => (text.trim() === '' || Number.isNaN(Number(text)) ? null : Number(text))
 
 // Stream the NSPL and keep only the postcodes in `wantedPostcodes` (normalised)
 export async function readPostcodeLookup (path, wantedPostcodes) {
@@ -131,8 +134,10 @@ export async function readPostcodeLookup (path, wantedPostcodes) {
     const value = key => (index[key] === undefined ? '' : fields[index[key]] ?? '')
     lookup.set(postcode, {
       regionCode: value('region'),
-      latitude: toCoordinate(value('latitude')),
-      longitude: toCoordinate(value('longitude'))
+      latitude: toNumber(value('latitude')),
+      longitude: toNumber(value('longitude')),
+      lsoaCode: value('lsoa'),
+      imdRank: toNumber(value('imdRank'))
     })
   }
   return { lookup, columns }
@@ -164,7 +169,9 @@ export function assignAreas (practices, lookup, regionNames) {
         regionCode: areas.regionCode,
         regionName: regionNames.get(areas.regionCode),
         latitude: areas.latitude,
-        longitude: areas.longitude
+        longitude: areas.longitude,
+        lsoaCode: areas.lsoaCode,
+        imdDecile: imdDecileFromRank(areas.imdRank, areas.lsoaCode)
       })
     }
   }

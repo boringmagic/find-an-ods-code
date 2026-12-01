@@ -20,6 +20,13 @@ import {
   surgeriesMapData,
   odsCodesText
 } from './lib/find-gp-surgeries.js'
+import {
+  IMD_DECILES,
+  selectedImdDeciles,
+  nextPageAfterImdDeciles,
+  filterPracticesByImdDeciles,
+  describeImdDeciles
+} from './lib/deprivation.js'
 
 // Built by `npm run data:build` (scripts/build-gp-practices.js)
 const readData = name => JSON.parse(readFileSync(new URL(`./data/${name}`, import.meta.url), 'utf8'))
@@ -41,6 +48,7 @@ router.use('/leaflet', express.static(fileURLToPath(new URL('../node_modules/lea
 router.use((req, res, next) => {
   res.locals.areaTypes = AREA_TYPES
   res.locals.regions = regions
+  res.locals.imdDeciles = IMD_DECILES
   next()
 })
 
@@ -78,7 +86,8 @@ router.get('/api/areas', async (req, res) => {
 })
 
 // Show 1 page of GP surgeries, for both ways of choosing areas
-function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLabel, areaTextFor, basePath, backHref }) {
+// showsAreas: false when there are no area shapes to shade on the map (IMD deciles)
+function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLabel, areaTextFor, basePath, backHref, showsAreas = true }) {
   const results = paginate(found, pageParam)
   const hrefFor = page => `${basePath}?page=${page}`
 
@@ -88,6 +97,7 @@ function renderSurgeries (res, { found, pageParam, areaNames, areaCount, areaLab
     areaCount,
     areaLabel,
     backHref,
+    showsAreas,
     total: found.length,
     odsCodes: odsCodesText(found),
     results: { ...results, items: results.items.map(practice => ({ ...practice, areaText: areaTextFor(practice) })) },
@@ -182,6 +192,34 @@ router.get('/gp-surgeries-in-areas/map-data', async (req, res) => {
     console.error(error)
     res.status(500).json({ error: 'Could not load the areas' })
   }
+})
+
+// Find GP surgeries by IMD decile. Each surgery's decile is worked out by the data build
+router.post('/deprivation-answer', (req, res) => {
+  res.redirect(nextPageAfterImdDeciles(req.session.data))
+})
+
+router.get('/gp-surgeries-by-deprivation', (req, res) => {
+  const deciles = selectedImdDeciles(req.session.data)
+  if (!deciles.length) return res.redirect('/deprivation')
+
+  renderSurgeries(res, {
+    found: filterPracticesByImdDeciles(gpPractices, deciles),
+    pageParam: req.query.page,
+    areaNames: describeImdDeciles(deciles),
+    areaCount: deciles.length,
+    areaLabel: 'IMD decile',
+    areaTextFor: practice => String(practice.imdDecile),
+    basePath: '/gp-surgeries-by-deprivation',
+    backHref: '/deprivation',
+    showsAreas: false
+  })
+})
+
+// Deciles have no shapes to draw, so the map only shows the surgeries
+router.get('/gp-surgeries-by-deprivation/map-data', (req, res) => {
+  const found = filterPracticesByImdDeciles(gpPractices, selectedImdDeciles(req.session.data))
+  res.json(surgeriesMapData(found, []))
 })
 
 export default router

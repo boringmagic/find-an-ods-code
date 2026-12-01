@@ -109,8 +109,11 @@ describe('reading the postcode lookup (NSPL)', () => {
       postcode: 'pcds',
       region: 'rgn26cd',
       latitude: 'lat',
-      longitude: 'long'
+      longitude: 'long',
+      lsoa: 'lsoa21cd',
+      imdRank: 'imd25ind'
     })
+    assert.equal(findNsplColumns(['pcds', 'rgn27cd', 'lsoa31cd', 'imd29ind']).imdRank, 'imd29ind')
     assert.equal(findNsplColumns(['pcds', 'rgn27cd', 'lat', 'long']).region, 'rgn27cd')
   })
 
@@ -125,7 +128,9 @@ describe('reading the postcode lookup (NSPL)', () => {
     assert.deepEqual(lookup.get('NG11AA'), {
       regionCode: 'E12000004',
       latitude: 52.95,
-      longitude: -1.15
+      longitude: -1.15,
+      lsoaCode: 'E01013810',
+      imdRank: 1200
     })
   })
 })
@@ -133,6 +138,11 @@ describe('reading the postcode lookup (NSPL)', () => {
 test('a postcode with no location gets null, not 0', async () => {
   const { lookup } = await readPostcodeLookup(fixture('nspl.csv'), new Set(['LS11AA']))
   assert.equal(lookup.get('LS11AA').latitude, null)
+})
+
+test('a postcode with no IMD rank gets null, not 0', async () => {
+  const { lookup } = await readPostcodeLookup(fixture('nspl.csv'), new Set(['LS11AA']))
+  assert.equal(lookup.get('LS11AA').imdRank, null)
 })
 
 // Region names come from the planning.data.gov.uk region shapes, already slimmed by the build
@@ -184,8 +194,26 @@ describe('giving practices a region', async () => {
       regionCode: 'E12000001',
       regionName: 'North East',
       latitude: 54.97,
-      longitude: -1.61
+      longitude: -1.61,
+      lsoaCode: 'E01008397',
+      imdDecile: 2
     })
+  })
+
+  test('each practice gets the IMD 2025 decile of the LSOA its postcode is in', () => {
+    assert.equal(byCode('A00001').imdDecile, 1) // rank 1200
+    assert.equal(byCode('A00007').imdDecile, 6) // rank 20000
+    assert.equal(byCode('A00002').imdDecile, 2) // rank 5000
+    assert.equal(byCode('A00011').imdDecile, 10) // rank 33755, the least deprived
+  })
+
+  test('a practice whose postcode has no IMD rank gets no decile', () => {
+    const lookupWithoutRank = new Map([['LS11AA', {
+      regionCode: 'E12000003', latitude: null, longitude: null, lsoaCode: 'E01033010', imdRank: null
+    }]])
+    const practice = { odsCode: 'A00012', name: 'NO RANK SURGERY', postcode: 'LS1 1AA', status: 'ACTIVE', prescribingSettings: ['RO76'] }
+    const { matched: [result] } = assignAreas([practice], lookupWithoutRank, regionNames)
+    assert.equal(result.imdDecile, null)
   })
 
   test('practices are sorted by name', () => {

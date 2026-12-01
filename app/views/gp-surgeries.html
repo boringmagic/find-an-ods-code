@@ -17,9 +17,9 @@
 
       {# CONTENT: placeholder written by agent, needs content design review #}
       {% if total == 0 %}
-        <p class="nhsuk-body-l">We did not find any GP surgeries in {{ "this area" if areaCount == 1 else "these areas" }}.</p>
-        <p>We include a GP surgery if its postcode is inside the area.</p>
-        <p><a href="{{ backHref }}">Choose different areas</a></p>
+        <p class="nhsuk-body-l">We did not find any GP surgeries in {{ ("this area" if areaCount == 1 else "these areas") if showsAreas else areaNames }}.</p>
+        <p>We include a GP surgery if its postcode is inside the {{ "area" if showsAreas else "deciles you chose" }}.</p>
+        <p><a href="{{ backHref }}">Choose {{ "different areas" if showsAreas else "different deciles" }}</a></p>
       {% else %}
         <p class="nhsuk-body-l">We found {{ total }} GP {{ "surgery" if total == 1 else "surgeries" }}.</p>
 
@@ -47,7 +47,9 @@
   <div class="nhsuk-grid-row">
     <div class="nhsuk-grid-column-full">
       {# CONTENT: placeholder written by agent, needs content design review #}
-      <p class="nhsuk-body-s nhsuk-u-margin-bottom-2" id="surgeries-map-hint">The shaded {{ "area is the area" if areaCount == 1 else "areas are the areas" }} you chose. Each dot is a GP surgery. Select a dot to see the surgery's name and ODS code.</p>
+      <p class="nhsuk-body-s nhsuk-u-margin-bottom-2" id="surgeries-map-hint">
+        {%- if showsAreas %}The shaded {{ "area is the area" if areaCount == 1 else "areas are the areas" }} you chose. {% endif -%}
+        Each dot is a GP surgery. Select a dot to see the surgery's name and ODS code.</p>
       <div id="surgeries-map" class="app-map" role="region" aria-label="Map of GP surgeries"
         aria-describedby="surgeries-map-hint" data-src="{{ mapDataUrl }}"></div>
       <p class="nhsuk-body nhsuk-u-margin-top-3" role="status" id="surgeries-map-status">Loading the map…</p>
