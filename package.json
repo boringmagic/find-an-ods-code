@@ -17,7 +17,7 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "nhsuk-frontend": "^10.7.2",
-    "nhsuk-prototype-kit": "^8.6.0"
+    "nhsuk-prototype-kit": "^8.6.1"
   },
   "engines": {
     "node": "^22.16.0 || ^24.11.0 || >= 26.13.0"
